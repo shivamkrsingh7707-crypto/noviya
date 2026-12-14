@@ -13,8 +13,8 @@ android {
         applicationId = "com.study.tokenapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -60,25 +60,19 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Room local database
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
-    // WorkManager for periodic study token sync
     implementation("androidx.work:work-runtime-ktx:2.10.0")
-
-    // Image loading for private photo notes
     implementation("io.coil-kt:coil-compose:2.7.0")
 
-    // Firebase (Auth + Realtime Firestore Top 20 Leaderboard)
     implementation(platform("com.google.firebase:firebase-bom:33.6.0"))
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 }
 
-// Apply google-services plugin automatically when google-services.json is present
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }

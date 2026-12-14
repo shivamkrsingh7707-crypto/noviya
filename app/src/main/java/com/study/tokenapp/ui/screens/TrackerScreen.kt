@@ -1,24 +1,28 @@
 package com.study.tokenapp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -37,9 +41,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.study.tokenapp.ui.StudyViewModel
+import com.study.tokenapp.ui.theme.CyanGlow
+import com.study.tokenapp.ui.theme.ElectricBlue
+import com.study.tokenapp.ui.theme.IceWhite
+import com.study.tokenapp.ui.theme.MidnightBg
+import com.study.tokenapp.ui.theme.NavyBorder
+import com.study.tokenapp.ui.theme.NavyHeroBottom
+import com.study.tokenapp.ui.theme.NavyHeroTop
+import com.study.tokenapp.ui.theme.NavySurface
+import com.study.tokenapp.ui.theme.SlateMuted
 
 @Composable
 fun TrackerScreen(viewModel: StudyViewModel) {
@@ -53,12 +68,13 @@ fun TrackerScreen(viewModel: StudyViewModel) {
     var searchQuery by remember { mutableStateOf("") }
 
     Scaffold(
+        containerColor = MidnightBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAppPicker = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = ElectricBlue,
+                contentColor = IceWhite
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Study App")
             }
@@ -70,68 +86,90 @@ fun TrackerScreen(viewModel: StudyViewModel) {
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(listOf(NavyHeroTop, NavyHeroBottom))
+                    )
+                    .padding(20.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Your Token Balance", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "STUDY TOKEN BALANCE",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CyanGlow,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "$totalTokens Tokens",
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = IceWhite
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "Rate: 1 min study = 5 Tokens",
+                            "1 min study = 5 Tokens",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = SlateMuted
                         )
                     }
                     IconButton(onClick = { viewModel.refreshUsageAndSync() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Sync Screen Time")
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Sync Screen Time",
+                            tint = CyanGlow
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             if (!hasPermission) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, NavyBorder),
+                    colors = CardDefaults.cardColors(containerColor = NavySurface)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             "Usage Access Required",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = IceWhite
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Grant Usage Access so StudyToken can record screen time for your selected study apps.",
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SlateMuted
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Button(onClick = { viewModel.openUsageSettings() }) {
-                            Text("Open Usage Settings")
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = { viewModel.openUsageSettings() },
+                            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue)
+                        ) {
+                            Text("Open Usage Settings", color = IceWhite)
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
             Text(
                 "Tracked Study Apps",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = IceWhite
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -139,33 +177,44 @@ fun TrackerScreen(viewModel: StudyViewModel) {
                 Text(
                     "Tap + to add study apps (e.g., YouTube, Kindle, Khan Academy, PDF Reader).",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SlateMuted
                 )
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(trackedApps, key = { it.packageName }) { app ->
                         val mins = todayMinutes[app.packageName] ?: app.lastRecordedMinutes
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, NavyBorder),
+                            colors = CardDefaults.cardColors(containerColor = NavySurface)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(app.appName, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        app.appName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = IceWhite,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                     Text(
                                         "$mins min today • ${mins * 5} Tokens",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = CyanGlow
                                     )
                                 }
                                 IconButton(onClick = { viewModel.removeStudyApp(app) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Remove")
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Remove",
+                                        tint = SlateMuted
+                                    )
                                 }
                             }
                         }
@@ -183,7 +232,8 @@ fun TrackerScreen(viewModel: StudyViewModel) {
         }
         AlertDialog(
             onDismissRequest = { showAppPicker = false },
-            title = { Text("Add Study App") },
+            containerColor = NavySurface,
+            title = { Text("Add Study App", color = IceWhite) },
             text = {
                 Column(modifier = Modifier.height(360.dp)) {
                     OutlinedTextField(
@@ -205,7 +255,7 @@ fun TrackerScreen(viewModel: StudyViewModel) {
                                     }
                                     .padding(vertical = 10.dp)
                             ) {
-                                Text(info.appName, style = MaterialTheme.typography.bodyLarge)
+                                Text(info.appName, style = MaterialTheme.typography.bodyLarge, color = IceWhite)
                             }
                         }
                     }
@@ -213,7 +263,7 @@ fun TrackerScreen(viewModel: StudyViewModel) {
             },
             confirmButton = {
                 TextButton(onClick = { showAppPicker = false }) {
-                    Text("Close")
+                    Text("Close", color = CyanGlow)
                 }
             }
         )

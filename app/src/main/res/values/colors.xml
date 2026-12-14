@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="pure_black">#000000</color>
-    <color name="amber_primary">#E59A24</color>
-    <color name="amber_highlight">#F0A830</color>
-    <color name="crisp_white">#FFFFFF</color>
+    <color name="midnight_bg">#040814</color>
+    <color name="navy_surface">#0B1428</color>
+    <color name="electric_blue">#3B82F6</color>
+    <color name="cyan_glow">#38BDF8</color>
+    <color name="ice_white">#F8FAFC</color>
 </resources>

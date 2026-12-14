@@ -1,18 +1,19 @@
 package com.study.tokenapp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -39,10 +40,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.study.tokenapp.data.local.ChapterStatus
 import com.study.tokenapp.ui.StudyViewModel
+import com.study.tokenapp.ui.theme.CyanGlow
+import com.study.tokenapp.ui.theme.ElectricBlue
+import com.study.tokenapp.ui.theme.IceWhite
+import com.study.tokenapp.ui.theme.MidnightBg
+import com.study.tokenapp.ui.theme.NavyBorder
+import com.study.tokenapp.ui.theme.NavyElevated
+import com.study.tokenapp.ui.theme.NavySurface
+import com.study.tokenapp.ui.theme.SlateMuted
 
 @Composable
 fun SyllabusScreen(viewModel: StudyViewModel) {
@@ -55,12 +65,13 @@ fun SyllabusScreen(viewModel: StudyViewModel) {
     val progress = if (chapters.isEmpty()) 0f else completedCount.toFloat() / chapters.size
 
     Scaffold(
+        containerColor = MidnightBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = ElectricBlue,
+                contentColor = IceWhite
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Chapter")
             }
@@ -75,18 +86,24 @@ fun SyllabusScreen(viewModel: StudyViewModel) {
             Text(
                 "Syllabus Tracker",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = IceWhite
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 "$completedCount of ${chapters.size} chapters completed",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = SlateMuted
             )
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { progress },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = CyanGlow,
+                trackColor = NavyElevated
             )
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -94,10 +111,10 @@ fun SyllabusScreen(viewModel: StudyViewModel) {
                 Text(
                     "Tap + to add your subjects and chapters. Tap any chapter to cycle Not Started → In Progress → Completed.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SlateMuted
                 )
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(chapters, key = { it.id }) { chapter ->
                         val statusIcon = when (chapter.status) {
                             ChapterStatus.NOT_STARTED -> Icons.Default.RadioButtonUnchecked
@@ -114,7 +131,9 @@ fun SyllabusScreen(viewModel: StudyViewModel) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { viewModel.cycleChapterStatus(chapter) },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, NavyBorder),
+                            colors = CardDefaults.cardColors(containerColor = NavySurface)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -131,22 +150,27 @@ fun SyllabusScreen(viewModel: StudyViewModel) {
                                     Icon(
                                         imageVector = statusIcon,
                                         contentDescription = statusLabel,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = if (chapter.status == ChapterStatus.COMPLETED) CyanGlow else ElectricBlue
                                     )
                                     Column {
                                         Text(
                                             chapter.chapterTitle,
-                                            style = MaterialTheme.typography.titleSmall
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = IceWhite
                                         )
                                         Text(
                                             "${chapter.subject} • $statusLabel",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = SlateMuted
                                         )
                                     }
                                 }
                                 IconButton(onClick = { viewModel.deleteChapter(chapter) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete Chapter")
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Delete Chapter",
+                                        tint = SlateMuted
+                                    )
                                 }
                             }
                         }
@@ -159,7 +183,8 @@ fun SyllabusScreen(viewModel: StudyViewModel) {
     if (showAddDialog) {
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("Add Syllabus Chapter") },
+            containerColor = NavySurface,
+            title = { Text("Add Syllabus Chapter", color = IceWhite) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -185,12 +210,12 @@ fun SyllabusScreen(viewModel: StudyViewModel) {
                     chapterInput = ""
                     showAddDialog = false
                 }) {
-                    Text("Add")
+                    Text("Add", color = CyanGlow)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = SlateMuted)
                 }
             }
         )

@@ -3,225 +3,130 @@ package com.study.tokenapp.ui.splash
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.study.tokenapp.ui.theme.AmberHighlight
-import com.study.tokenapp.ui.theme.AmberPrimary
-import com.study.tokenapp.ui.theme.CrispWhite
-import com.study.tokenapp.ui.theme.PureBlack
+import androidx.compose.ui.unit.sp
+import com.study.tokenapp.ui.theme.CyanGlow
+import com.study.tokenapp.ui.theme.ElectricBlue
+import com.study.tokenapp.ui.theme.IceWhite
+import com.study.tokenapp.ui.theme.MidnightBg
+import com.study.tokenapp.ui.theme.NavyHeroTop
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
-private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction
-
-private val SmoothOutEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-private val ArcSpinEasing = CubicBezierEasing(0.45f, 0.05f, 0.55f, 0.95f)
+private val SnapEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 @Composable
-fun LaunchSplashOverlay(
-    originBounds: Rect?,
-    isContentReady: Boolean,
-    onFinished: () -> Unit
-) {
-    val expandProgress = remember { Animatable(0f) }
-    val liftProgress = remember { Animatable(0f) }
-    val overlayAlpha = remember { Animatable(1f) }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "arcSpin")
-    val arcRotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1050, easing = ArcSpinEasing)
-        ),
-        label = "arcAngle"
-    )
+fun LaunchSplashOverlay(onFinished: () -> Unit) {
+    val scale = remember { Animatable(0.86f) }
+    val alpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        // Phase 1: Shared-element expansion from icon bounds into full screen
-        expandProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 420, easing = SmoothOutEasing)
-        )
-        // Phase 2: Hold centered bowl-and-steam mark on black canvas
-        delay(450)
-        // Phase 3: Ease mark upward while scaling down & fading in rotating amber arc
-        liftProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 480, easing = SmoothOutEasing)
-        )
+        scale.animateTo(1f, tween(durationMillis = 150, easing = SnapEasing))
+        delay(80)
+        alpha.animateTo(0f, tween(durationMillis = 120, easing = FastOutSlowInEasing))
+        onFinished()
     }
 
-    LaunchedEffect(isContentReady, liftProgress.value) {
-        if (isContentReady && liftProgress.value >= 1f) {
-            overlayAlpha.animateTo(0f, tween(260, easing = FastOutSlowInEasing))
-            onFinished()
-        }
-    }
-
-    BoxWithConstraints(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = overlayAlpha.value }
+            .graphicsLayer { this.alpha = alpha.value }
+            .background(
+                Brush.verticalGradient(
+                    listOf(NavyHeroTop.copy(alpha = 0.45f), MidnightBg, MidnightBg)
+                )
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        val density = LocalDensity.current
-        val fullWidthPx = with(density) { maxWidth.toPx() }
-        val fullHeightPx = with(density) { maxHeight.toPx() }
-
-        val startBounds = originBounds ?: Rect(
-            left = fullWidthPx * 0.38f,
-            top = fullHeightPx * 0.42f,
-            right = fullWidthPx * 0.62f,
-            bottom = fullHeightPx * 0.42f + (fullWidthPx * 0.24f)
-        )
-
-        val t = expandProgress.value
-        val curLeft = lerpFloat(startBounds.left, 0f, t)
-        val curTop = lerpFloat(startBounds.top, 0f, t)
-        val curWidth = lerpFloat(startBounds.width, fullWidthPx, t)
-        val curHeight = lerpFloat(startBounds.height, fullHeightPx, t)
-        val cornerRadius = lerpFloat(24f, 0f, t).dp
-
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(curLeft.roundToInt(), curTop.roundToInt()) }
-                .size(
-                    width = with(density) { curWidth.toDp() },
-                    height = with(density) { curHeight.toDp() }
-                )
-                .clip(RoundedCornerShape(cornerRadius))
-                .background(PureBlack),
-            contentAlignment = Alignment.Center
-        ) {
-            val lift = liftProgress.value
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                BowlAndSteamMark(
-                    modifier = Modifier
-                        .size(112.dp)
-                        .graphicsLayer {
-                            translationY = lerpFloat(0f, -56f, lift)
-                            val scale = lerpFloat(1f, 0.84f, lift)
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Canvas(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .graphicsLayer {
-                            alpha = lift
-                            rotationZ = arcRotation
-                        }
-                ) {
-                    val strokePx = 2.5.dp.toPx()
-                    drawArc(
-                        brush = Brush.sweepGradient(
-                            listOf(Color.Transparent, AmberPrimary, AmberHighlight)
-                        ),
-                        startAngle = 0f,
-                        sweepAngle = 255f,
-                        useCenter = false,
-                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                        topLeft = Offset(strokePx / 2f, strokePx / 2f),
-                        size = Size(size.width - strokePx, size.height - strokePx)
-                    )
-                }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
             }
-        }
-    }
-}
+        ) {
+            Canvas(modifier = Modifier.size(96.dp)) {
+                val w = size.width
+                val h = size.height
 
-@Composable
-private fun BowlAndSteamMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val strokeWidth = w * 0.055f
+                val shield = Path().apply {
+                    moveTo(w * 0.50f, h * 0.10f)
+                    lineTo(w * 0.88f, h * 0.30f)
+                    lineTo(w * 0.88f, h * 0.70f)
+                    lineTo(w * 0.50f, h * 0.90f)
+                    lineTo(w * 0.12f, h * 0.70f)
+                    lineTo(w * 0.12f, h * 0.30f)
+                    close()
+                }
+                drawPath(
+                    path = shield,
+                    color = ElectricBlue.copy(alpha = 0.22f)
+                )
+                drawPath(
+                    path = shield,
+                    color = CyanGlow,
+                    style = Stroke(width = w * 0.04f, join = StrokeJoin.Round)
+                )
 
-        val bowlPath = Path().apply {
-            moveTo(w * 0.18f, h * 0.54f)
-            lineTo(w * 0.82f, h * 0.54f)
-            cubicTo(
-                w * 0.82f, h * 0.78f,
-                w * 0.66f, h * 0.86f,
-                w * 0.50f, h * 0.86f
-            )
-            cubicTo(
-                w * 0.34f, h * 0.86f,
-                w * 0.18f, h * 0.78f,
-                w * 0.18f, h * 0.54f
-            )
-            close()
-        }
-        drawPath(
-            path = bowlPath,
-            color = CrispWhite,
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
+                val diamond = Path().apply {
+                    moveTo(w * 0.50f, h * 0.24f)
+                    lineTo(w * 0.61f, h * 0.38f)
+                    lineTo(w * 0.50f, h * 0.52f)
+                    lineTo(w * 0.39f, h * 0.38f)
+                    close()
+                }
+                drawPath(path = diamond, color = CyanGlow)
 
-        drawLine(
-            color = CrispWhite,
-            start = Offset(w * 0.38f, h * 0.91f),
-            end = Offset(w * 0.62f, h * 0.91f),
-            strokeWidth = strokeWidth,
-            cap = StrokeCap.Round
-        )
-
-        val steamOffsets = listOf(0.35f, 0.50f, 0.65f)
-        steamOffsets.forEachIndexed { index, xRatio ->
-            val startX = w * xRatio
-            val startY = h * 0.42f
-            val endX = startX + (w * 0.06f)
-            val endY = h * if (index == 1) 0.16f else 0.22f
-            drawLine(
-                color = if (index == 1) AmberHighlight else AmberPrimary,
-                start = Offset(startX, startY),
-                end = Offset(endX, endY),
-                strokeWidth = strokeWidth * 0.85f,
-                cap = StrokeCap.Round
+                val book = Path().apply {
+                    moveTo(w * 0.26f, h * 0.56f)
+                    quadraticTo(w * 0.38f, h * 0.50f, w * 0.50f, h * 0.59f)
+                    quadraticTo(w * 0.62f, h * 0.50f, w * 0.74f, h * 0.56f)
+                    lineTo(w * 0.74f, h * 0.75f)
+                    quadraticTo(w * 0.62f, h * 0.69f, w * 0.50f, h * 0.77f)
+                    quadraticTo(w * 0.38f, h * 0.69f, w * 0.26f, h * 0.75f)
+                    close()
+                }
+                drawPath(
+                    path = book,
+                    color = IceWhite,
+                    style = Stroke(width = w * 0.045f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+                drawLine(
+                    color = CyanGlow,
+                    start = Offset(w * 0.50f, h * 0.59f),
+                    end = Offset(w * 0.50f, h * 0.77f),
+                    strokeWidth = w * 0.035f,
+                    cap = StrokeCap.Round
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "StudyToken",
+                color = IceWhite,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }

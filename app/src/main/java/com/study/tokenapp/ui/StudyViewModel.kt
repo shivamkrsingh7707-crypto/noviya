@@ -14,8 +14,6 @@ import com.study.tokenapp.data.remote.LeaderboardEntry
 import com.study.tokenapp.data.remote.LeaderboardRepository
 import com.study.tokenapp.data.usage.InstalledAppInfo
 import com.study.tokenapp.data.usage.UsageStatsHelper
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import com.study.tokenapp.worker.TokenSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,7 +25,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
@@ -61,9 +58,6 @@ class StudyViewModel(application: Application) : AndroidViewModel(application) {
     private val _todayMinutesByPackage = MutableStateFlow<Map<String, Long>>(emptyMap())
     val todayMinutesByPackage: StateFlow<Map<String, Long>> = _todayMinutesByPackage.asStateFlow()
 
-    private val _isInitialReady = MutableStateFlow(false)
-    val isInitialReady: StateFlow<Boolean> = _isInitialReady.asStateFlow()
-
     val isFirebaseConnected: Boolean
         get() = leaderboardRepo.isFirebaseConfigured()
 
@@ -78,12 +72,9 @@ class StudyViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
-        viewModelScope.launch {
-            refreshUsageAndSync()
-            _installedApps.value = withContext(Dispatchers.IO) {
-                UsageStatsHelper.getLaunchableInstalledApps(context)
-            }
-            _isInitialReady.value = true
+        refreshUsageAndSync()
+        viewModelScope.launch(Dispatchers.IO) {
+            _installedApps.value = UsageStatsHelper.getLaunchableInstalledApps(context)
         }
     }
 

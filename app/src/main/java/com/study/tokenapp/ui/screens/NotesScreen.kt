@@ -3,16 +3,17 @@ package com.study.tokenapp.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.study.tokenapp.ui.StudyViewModel
+import com.study.tokenapp.ui.theme.CyanGlow
+import com.study.tokenapp.ui.theme.ElectricBlue
+import com.study.tokenapp.ui.theme.IceWhite
+import com.study.tokenapp.ui.theme.MidnightBg
+import com.study.tokenapp.ui.theme.NavyBorder
+import com.study.tokenapp.ui.theme.NavySurface
+import com.study.tokenapp.ui.theme.SlateMuted
 import java.io.File
 
 @Composable
@@ -64,12 +72,13 @@ fun NotesScreen(viewModel: StudyViewModel) {
     }
 
     Scaffold(
+        containerColor = MidnightBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = ElectricBlue,
+                contentColor = IceWhite
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Private Note")
             }
@@ -84,27 +93,30 @@ fun NotesScreen(viewModel: StudyViewModel) {
             Text(
                 "Private Notes",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = IceWhite
             )
             Text(
                 "Stored privately on your device (text & photo notes)",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = SlateMuted
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             if (notes.isEmpty()) {
                 Text(
                     "No private notes yet. Tap + to add a text note or attach a study photo.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SlateMuted
                 )
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(notes, key = { it.id }) { note ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, NavyBorder),
+                            colors = CardDefaults.cardColors(containerColor = NavySurface)
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Row(
@@ -115,24 +127,33 @@ fun NotesScreen(viewModel: StudyViewModel) {
                                     Text(
                                         note.title,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = IceWhite
                                     )
                                     IconButton(onClick = { viewModel.deletePrivateNote(note) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete Note")
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Delete Note",
+                                            tint = SlateMuted
+                                        )
                                     }
                                 }
                                 if (note.content.isNotBlank()) {
-                                    Text(note.content, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        note.content,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = SlateMuted
+                                    )
                                 }
                                 note.imagePath?.let { path ->
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
                                     AsyncImage(
                                         model = File(path),
                                         contentDescription = "Note Photo",
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(180.dp)
-                                            .clip(RoundedCornerShape(10.dp)),
+                                            .clip(RoundedCornerShape(12.dp)),
                                         contentScale = ContentScale.Crop
                                     )
                                 }
@@ -147,7 +168,8 @@ fun NotesScreen(viewModel: StudyViewModel) {
     if (showAddDialog) {
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("New Private Note") },
+            containerColor = NavySurface,
+            title = { Text("New Private Note", color = IceWhite) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -166,11 +188,15 @@ fun NotesScreen(viewModel: StudyViewModel) {
                     )
                     OutlinedButton(
                         onClick = { imagePicker.launch("image/*") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, ElectricBlue)
                     ) {
-                        Icon(Icons.Default.Image, contentDescription = null)
+                        Icon(Icons.Default.Image, contentDescription = null, tint = CyanGlow)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (selectedImageUri != null) "Photo Attached" else "Attach Photo Note")
+                        Text(
+                            if (selectedImageUri != null) "Photo Attached" else "Attach Photo Note",
+                            color = IceWhite
+                        )
                     }
                 }
             },
@@ -182,12 +208,12 @@ fun NotesScreen(viewModel: StudyViewModel) {
                     selectedImageUri = null
                     showAddDialog = false
                 }) {
-                    Text("Save")
+                    Text("Save", color = CyanGlow)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = SlateMuted)
                 }
             }
         )

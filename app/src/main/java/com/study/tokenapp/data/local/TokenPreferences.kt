@@ -27,9 +27,6 @@ class TokenPreferences(context: Context) {
         _displayName.value = clean
     }
 
-    fun getLastSyncTimestamp(): Long =
-        prefs.getLong(KEY_LAST_SYNC_TS, 0L)
-
     fun setLastSyncTimestamp(timestamp: Long) {
         prefs.edit().putLong(KEY_LAST_SYNC_TS, timestamp).apply()
     }

@@ -1,17 +1,17 @@
 package com.study.tokenapp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -34,6 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.study.tokenapp.ui.StudyViewModel
+import com.study.tokenapp.ui.theme.CyanGlow
+import com.study.tokenapp.ui.theme.ElectricBlue
+import com.study.tokenapp.ui.theme.IceWhite
+import com.study.tokenapp.ui.theme.NavyBorder
+import com.study.tokenapp.ui.theme.NavyElevated
+import com.study.tokenapp.ui.theme.NavySurface
+import com.study.tokenapp.ui.theme.SlateMuted
 
 @Composable
 fun LeaderboardScreen(viewModel: StudyViewModel) {
@@ -57,30 +64,33 @@ fun LeaderboardScreen(viewModel: StudyViewModel) {
                 Text(
                     "Top 20 Leaderboard",
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = IceWhite
                 )
                 Text(
                     if (viewModel.isFirebaseConnected) "Live real-time rankings"
                     else "Offline preview (add google-services.json for live sync)",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SlateMuted
                 )
             }
             IconButton(onClick = { showNameDialog = true }) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit Display Name")
+                Icon(Icons.Default.Edit, contentDescription = "Edit Display Name", tint = CyanGlow)
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(entries, key = { index, item -> "${index}_${item.uid}" }) { index, entry ->
                 val rank = index + 1
+                val isTopThree = rank <= 3
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, if (isTopThree) ElectricBlue else NavyBorder),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (rank <= 3) MaterialTheme.colorScheme.surfaceVariant
-                        else MaterialTheme.colorScheme.surface
+                        containerColor = if (isTopThree) NavyElevated else NavySurface
                     )
                 ) {
                     Row(
@@ -98,18 +108,19 @@ fun LeaderboardScreen(viewModel: StudyViewModel) {
                                 "#$rank",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = if (isTopThree) CyanGlow else ElectricBlue
                             )
                             Text(
                                 entry.displayName,
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = IceWhite
                             )
                         }
                         Text(
                             "${entry.tokens} Tokens",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = CyanGlow
                         )
                     }
                 }
@@ -120,7 +131,8 @@ fun LeaderboardScreen(viewModel: StudyViewModel) {
     if (showNameDialog) {
         AlertDialog(
             onDismissRequest = { showNameDialog = false },
-            title = { Text("Your Leaderboard Name") },
+            containerColor = NavySurface,
+            title = { Text("Your Leaderboard Name", color = IceWhite) },
             text = {
                 OutlinedTextField(
                     value = draftName,
@@ -134,12 +146,12 @@ fun LeaderboardScreen(viewModel: StudyViewModel) {
                     viewModel.updateDisplayName(draftName)
                     showNameDialog = false
                 }) {
-                    Text("Save")
+                    Text("Save", color = CyanGlow)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showNameDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = SlateMuted)
                 }
             }
         )

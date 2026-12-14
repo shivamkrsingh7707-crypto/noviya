@@ -15,10 +15,10 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +33,12 @@ import com.study.tokenapp.ui.screens.NotesScreen
 import com.study.tokenapp.ui.screens.SyllabusScreen
 import com.study.tokenapp.ui.screens.TrackerScreen
 import com.study.tokenapp.ui.splash.LaunchSplashOverlay
+import com.study.tokenapp.ui.theme.CyanGlow
+import com.study.tokenapp.ui.theme.ElectricBlue
+import com.study.tokenapp.ui.theme.IceWhite
+import com.study.tokenapp.ui.theme.MidnightBg
+import com.study.tokenapp.ui.theme.NavySurface
+import com.study.tokenapp.ui.theme.SlateMuted
 import com.study.tokenapp.ui.theme.StudyTokenTheme
 
 private data class NavTab(
@@ -54,7 +60,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun StudyTokenAppRoot(viewModel: StudyViewModel = viewModel()) {
-    val isInitialReady by viewModel.isInitialReady.collectAsState()
     var showSplash by remember { mutableStateOf(true) }
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -69,14 +74,22 @@ fun StudyTokenAppRoot(viewModel: StudyViewModel = viewModel()) {
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
+            containerColor = MidnightBg,
             bottomBar = {
-                NavigationBar {
+                NavigationBar(containerColor = NavySurface) {
                     tabs.forEachIndexed { index, tab ->
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
+                            label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = CyanGlow,
+                                selectedTextColor = IceWhite,
+                                indicatorColor = ElectricBlue.copy(alpha = 0.24f),
+                                unselectedIconColor = SlateMuted,
+                                unselectedTextColor = SlateMuted
+                            )
                         )
                     }
                 }
@@ -97,11 +110,7 @@ fun StudyTokenAppRoot(viewModel: StudyViewModel = viewModel()) {
         }
 
         if (showSplash) {
-            LaunchSplashOverlay(
-                originBounds = null,
-                isContentReady = isInitialReady,
-                onFinished = { showSplash = false }
-            )
+            LaunchSplashOverlay(onFinished = { showSplash = false })
         }
     }
 }

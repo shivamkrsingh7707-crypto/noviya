@@ -46,7 +46,7 @@ class TokenSyncWorker(
                 val currentMinutes = todayUsage[app.packageName] ?: 0L
                 val deltaMinutes = when {
                     currentMinutes > app.lastRecordedMinutes -> currentMinutes - app.lastRecordedMinutes
-                    currentMinutes < app.lastRecordedMinutes -> currentMinutes // New day reset
+                    currentMinutes < app.lastRecordedMinutes -> currentMinutes
                     else -> 0L
                 }
                 if (deltaMinutes > 0L) {
