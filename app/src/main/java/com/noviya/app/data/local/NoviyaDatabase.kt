@@ -20,17 +20,19 @@ class Converters {
     entities = [
         TrackedStudyAppEntity::class,
         FocusSessionEntity::class,
+        NoteFolderEntity::class,
         PrivateNoteEntity::class,
         ExamEntity::class,
         SyllabusChapterEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class NoviyaDatabase : RoomDatabase() {
     abstract fun trackedAppDao(): TrackedAppDao
     abstract fun focusSessionDao(): FocusSessionDao
+    abstract fun noteFolderDao(): NoteFolderDao
     abstract fun privateNoteDao(): PrivateNoteDao
     abstract fun examDao(): ExamDao
     abstract fun syllabusDao(): SyllabusDao
@@ -45,7 +47,10 @@ abstract class NoviyaDatabase : RoomDatabase() {
                     context.applicationContext,
                     NoviyaDatabase::class.java,
                     "noviya_db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

@@ -1,12 +1,15 @@
 package com.noviya.app.ui
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noviya.app.data.local.ChapterStatus
 import com.noviya.app.data.local.ExamEntity
 import com.noviya.app.data.local.FocusSessionEntity
+import com.noviya.app.data.local.NoteFolderEntity
+import com.noviya.app.data.local.NoviyaColorPalette
 import com.noviya.app.data.local.NoviyaDatabase
 import com.noviya.app.data.local.PrivateNoteEntity
 import com.noviya.app.data.local.SyllabusChapterEntity
@@ -40,12 +43,21 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
 
     val totalTokens: StateFlow<Long> = prefs.totalTokens
     val displayName: StateFlow<String> = prefs.displayName
+    val googleEmail: StateFlow<String?> = prefs.googleEmail
+    val animationsEnabled: StateFlow<Boolean> = prefs.animationsEnabled
+    val liquidGlassEnabled: StateFlow<Boolean> = prefs.liquidGlassEnabled
+    val glassIntensity: StateFlow<Float> = prefs.glassIntensity
+    val selectedPalette: StateFlow<NoviyaColorPalette> = prefs.selectedPalette
 
     val trackedApps: StateFlow<List<TrackedStudyAppEntity>> = db.trackedAppDao()
         .observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val focusSessions: StateFlow<List<FocusSessionEntity>> = db.focusSessionDao()
+        .observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val noteFolders: StateFlow<List<NoteFolderEntity>> = db.noteFolderDao()
         .observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -67,8 +79,11 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
     private val _installedApps = MutableStateFlow<List<InstalledAppInfo>>(emptyList())
     val installedApps: StateFlow<List<InstalledAppInfo>> = _installedApps.asStateFlow()
 
-    private val _todayMinutesByPackage = MutableStateFlow<Map<String, Long>>(emptyMap())
-    val todayMinutesByPackage: StateFlow<Map<String, Long>> = _todayMinutesByPackage.asStateFlow()
+    private val _todaySecondsByPackage = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val todaySecondsByPackage: StateFlow<Map<String, Long>> = _todaySecondsByPackage.asStateFlow()
+
+    private val _authMessage = MutableStateFlow<String?>(null)
+    val authMessage: StateFlow<String?> = _authMessage.asStateFlow()
 
     // FocusX Pomodoro Timer State
     private val _selectedDurationMinutes = MutableStateFlow(25)
@@ -105,22 +120,43 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun signInWithGoogleToken(idToken: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            leaderboardRepo.signInWithGoogleIdToken(idToken)
+                .onSuccess { (name, email) ->
+                    prefs.setGoogleAccount(name, email)
+                    leaderboardRepo.syncUserTokens(name, prefs.totalTokens.value)
+                    _authMessage.value = "Signed in as $email"
+                }
+                .onFailure { err ->
+                    _authMessage.value = err.message ?: "Google Sign-In failed"
+                }
+        }
+    }
+
+    fun setAuthError(message: String) {
+        _authMessage.value = message
+    }
+
+    fun signOutGoogle() {
+        leaderboardRepo.signOut()
+        prefs.setGoogleAccount(null, null)
+        _authMessage.value = "Signed out"
+    }
+
+    fun setAnimationsEnabled(enabled: Boolean) = prefs.setAnimationsEnabled(enabled)
+    fun setLiquidGlassEnabled(enabled: Boolean) = prefs.setLiquidGlassEnabled(enabled)
+    fun setGlassIntensity(intensity: Float) = prefs.setGlassIntensity(intensity)
+    fun setColorPalette(palette: NoviyaColorPalette) = prefs.setSelectedPalette(palette)
+
     fun setFocusPreset(minutes: Int) {
         if (_isTimerRunning.value) return
         _selectedDurationMinutes.value = minutes
         _remainingSeconds.value = minutes * 60L
     }
 
-    fun setFocusSubject(subject: String) {
-        _focusSubject.value = subject.ifBlank { "General Study" }
-    }
-
     fun toggleTimer() {
-        if (_isTimerRunning.value) {
-            pauseTimer()
-        } else {
-            startTimer()
-        }
+        if (_isTimerRunning.value) pauseTimer() else startTimer()
     }
 
     private fun startTimer() {
@@ -161,7 +197,7 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
                     tokensEarned = earned
                 )
             )
-            prefs.addTokens(earned)
+            prefs.addTokensDirect(earned)
             leaderboardRepo.syncUserTokens(prefs.displayName.value, prefs.totalTokens.value)
         }
     }
@@ -172,7 +208,7 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
             _hasUsagePermission.value = granted
             if (granted) {
                 TokenSyncWorker.syncStudyTokens(context)
-                _todayMinutesByPackage.value = UsageStatsHelper.getTodayForegroundMinutesByPackage(context)
+                _todaySecondsByPackage.value = UsageStatsHelper.getTodayForegroundSecondsByPackage(context)
             }
         }
     }
@@ -183,12 +219,13 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
 
     fun addStudyApp(appInfo: InstalledAppInfo) {
         viewModelScope.launch(Dispatchers.IO) {
-            val currentMinutes = UsageStatsHelper.getTodayForegroundMinutesByPackage(context)[appInfo.packageName] ?: 0L
+            val currentSeconds = UsageStatsHelper.getTodayForegroundSecondsByPackage(context)[appInfo.packageName] ?: 0L
             db.trackedAppDao().upsert(
                 TrackedStudyAppEntity(
                     packageName = appInfo.packageName,
                     appName = appInfo.appName,
-                    lastRecordedMinutes = currentMinutes
+                    lastRecordedSeconds = currentSeconds,
+                    totalEarnedSeconds = 0L
                 )
             )
             refreshUsageAndSync()
@@ -208,12 +245,33 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun addPrivateNote(title: String, content: String, sourceImageUri: Uri?) {
+    fun createNoteFolder(subjectName: String) {
+        if (subjectName.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            db.noteFolderDao().insert(NoteFolderEntity(subjectName = subjectName.trim()))
+        }
+    }
+
+    fun deleteNoteFolder(folder: NoteFolderEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            db.noteFolderDao().delete(folder)
+        }
+    }
+
+    fun addPrivateNote(
+        folderId: Long,
+        subjectName: String,
+        title: String,
+        content: String,
+        sourceImageUri: Uri?
+    ) {
         if (title.isBlank() && content.isBlank() && sourceImageUri == null) return
         viewModelScope.launch(Dispatchers.IO) {
             val savedImagePath = sourceImageUri?.let { copyImageToPrivateStorage(it) }
             db.privateNoteDao().insert(
                 PrivateNoteEntity(
+                    folderId = folderId,
+                    subjectName = subjectName,
                     title = title.trim().ifEmpty { "Untitled Note" },
                     content = content.trim(),
                     imagePath = savedImagePath
@@ -222,11 +280,49 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun addDrawingNote(
+        folderId: Long,
+        subjectName: String,
+        title: String,
+        bitmap: Bitmap
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val path = saveBitmapToPrivateStorage(bitmap)
+            db.privateNoteDao().insert(
+                PrivateNoteEntity(
+                    folderId = folderId,
+                    subjectName = subjectName,
+                    title = title.trim().ifEmpty { "Sketch Note" },
+                    content = "Pencil & color sketch",
+                    imagePath = path
+                )
+            )
+        }
+    }
+
+    fun saveMindmapNote(
+        folderId: Long,
+        subjectName: String,
+        title: String,
+        mindmapJson: String
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            db.privateNoteDao().insert(
+                PrivateNoteEntity(
+                    folderId = folderId,
+                    subjectName = subjectName,
+                    title = title.trim().ifEmpty { "Mindmap" },
+                    content = "Interactive Mindmap",
+                    isMindmap = true,
+                    mindmapJson = mindmapJson
+                )
+            )
+        }
+    }
+
     fun deletePrivateNote(note: PrivateNoteEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            note.imagePath?.let { path ->
-                runCatching { File(path).delete() }
-            }
+            note.imagePath?.let { path -> runCatching { File(path).delete() } }
             db.privateNoteDao().delete(note)
         }
     }
@@ -236,9 +332,18 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
             val notesDir = File(context.filesDir, "private_notes_images").apply { mkdirs() }
             val destFile = File(notesDir, "note_${UUID.randomUUID()}.jpg")
             context.contentResolver.openInputStream(uri)?.use { input ->
-                destFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
+                destFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            destFile.absolutePath
+        }.getOrNull()
+    }
+
+    private fun saveBitmapToPrivateStorage(bitmap: Bitmap): String? {
+        return runCatching {
+            val notesDir = File(context.filesDir, "private_notes_images").apply { mkdirs() }
+            val destFile = File(notesDir, "sketch_${UUID.randomUUID()}.png")
+            destFile.outputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
             }
             destFile.absolutePath
         }.getOrNull()
@@ -258,19 +363,14 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun deleteExam(exam: ExamEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
-            db.examDao().delete(exam)
-        }
+        viewModelScope.launch(Dispatchers.IO) { db.examDao().delete(exam) }
     }
 
     fun addChapter(subject: String, chapterTitle: String) {
         if (subject.isBlank() || chapterTitle.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
             db.syllabusDao().insert(
-                SyllabusChapterEntity(
-                    subject = subject.trim(),
-                    chapterTitle = chapterTitle.trim()
-                )
+                SyllabusChapterEntity(subject = subject.trim(), chapterTitle = chapterTitle.trim())
             )
         }
     }
@@ -287,8 +387,6 @@ class NoviyaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun deleteChapter(chapter: SyllabusChapterEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
-            db.syllabusDao().delete(chapter)
-        }
+        viewModelScope.launch(Dispatchers.IO) { db.syllabusDao().delete(chapter) }
     }
 }

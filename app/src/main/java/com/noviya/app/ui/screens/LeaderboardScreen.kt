@@ -1,6 +1,5 @@
 package com.noviya.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,12 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,16 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.noviya.app.ui.NoviyaViewModel
-import com.noviya.app.ui.theme.CyanGlow
-import com.noviya.app.ui.theme.ElectricBlue
+import com.noviya.app.ui.components.LiquidGlassCard
 import com.noviya.app.ui.theme.IceWhite
-import com.noviya.app.ui.theme.NavyBorder
-import com.noviya.app.ui.theme.NavyElevated
+import com.noviya.app.ui.theme.LocalNoviyaTheme
 import com.noviya.app.ui.theme.NavySurface
 import com.noviya.app.ui.theme.SlateMuted
 
 @Composable
 fun LeaderboardScreen(viewModel: NoviyaViewModel) {
+    val theme = LocalNoviyaTheme.current
     val entries by viewModel.top20Leaderboard.collectAsState()
     val displayName by viewModel.displayName.collectAsState()
 
@@ -61,12 +56,7 @@ fun LeaderboardScreen(viewModel: NoviyaViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text(
-                    "Top 20 Leaderboard",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = IceWhite
-                )
+                Text("Top 20 Leaderboard", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = IceWhite)
                 Text(
                     if (viewModel.isFirebaseConnected) "Live real-time Noviya rankings"
                     else "Offline preview (add google-services.json for live sync)",
@@ -75,7 +65,7 @@ fun LeaderboardScreen(viewModel: NoviyaViewModel) {
                 )
             }
             IconButton(onClick = { showNameDialog = true }) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit Display Name", tint = CyanGlow)
+                Icon(Icons.Default.Edit, contentDescription = "Edit Display Name", tint = theme.glow)
             }
         }
 
@@ -85,14 +75,7 @@ fun LeaderboardScreen(viewModel: NoviyaViewModel) {
             itemsIndexed(entries, key = { index, item -> "${index}_${item.uid}" }) { index, entry ->
                 val rank = index + 1
                 val isTopThree = rank <= 3
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, if (isTopThree) ElectricBlue else NavyBorder),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isTopThree) NavyElevated else NavySurface
-                    )
-                ) {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth(), highlightBorder = isTopThree) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -100,27 +83,20 @@ fun LeaderboardScreen(viewModel: NoviyaViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
                                 "#$rank",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isTopThree) CyanGlow else ElectricBlue
+                                color = if (isTopThree) theme.glow else theme.primary
                             )
-                            Text(
-                                entry.displayName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = IceWhite
-                            )
+                            Text(entry.displayName, style = MaterialTheme.typography.bodyLarge, color = IceWhite)
                         }
                         Text(
                             "${entry.tokens} Tokens",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = CyanGlow
+                            color = theme.glow
                         )
                     }
                 }
@@ -145,14 +121,10 @@ fun LeaderboardScreen(viewModel: NoviyaViewModel) {
                 TextButton(onClick = {
                     viewModel.updateDisplayName(draftName)
                     showNameDialog = false
-                }) {
-                    Text("Save", color = CyanGlow)
-                }
+                }) { Text("Save", color = theme.glow) }
             },
             dismissButton = {
-                TextButton(onClick = { showNameDialog = false }) {
-                    Text("Cancel", color = SlateMuted)
-                }
+                TextButton(onClick = { showNameDialog = false }) { Text("Cancel", color = SlateMuted) }
             }
         )
     }

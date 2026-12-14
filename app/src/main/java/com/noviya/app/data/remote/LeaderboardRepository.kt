@@ -3,6 +3,7 @@ package com.noviya.app.data.remote
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
@@ -22,19 +23,32 @@ class LeaderboardRepository(private val context: Context) {
 
     fun isFirebaseConfigured(): Boolean = FirebaseApp.getApps(context).isNotEmpty()
 
-    suspend fun ensureSignedIn(): String? {
+    fun currentGoogleUserEmail(): String? {
         if (!isFirebaseConfigured()) return null
-        val auth = FirebaseAuth.getInstance()
-        val current = auth.currentUser
-        if (current != null) return current.uid
+        return FirebaseAuth.getInstance().currentUser?.email
+    }
+
+    suspend fun signInWithGoogleIdToken(idToken: String): Result<Pair<String, String?>> {
+        if (!isFirebaseConfigured()) {
+            return Result.failure(IllegalStateException("Add app/google-services.json to enable Google Sign-In"))
+        }
         return runCatching {
-            auth.signInAnonymously().await().user?.uid
-        }.getOrNull()
+            val credential = GoogleAuthProvider.getCredential(idToken, null)
+            val result = FirebaseAuth.getInstance().signInWithCredential(credential).await()
+            val user = result.user ?: error("Google sign-in returned null user")
+            (user.displayName ?: "Student") to user.email
+        }
+    }
+
+    fun signOut() {
+        if (isFirebaseConfigured()) {
+            FirebaseAuth.getInstance().signOut()
+        }
     }
 
     suspend fun syncUserTokens(displayName: String, totalTokens: Long) {
         if (!isFirebaseConfigured()) return
-        val uid = ensureSignedIn() ?: return
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         val db = FirebaseFirestore.getInstance()
         val payload = mapOf(
             "uid" to uid,
@@ -74,9 +88,7 @@ class LeaderboardRepository(private val context: Context) {
             .orderBy("tokens", Query.Direction.DESCENDING)
             .limit(20)
             .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null) {
-                    return@addSnapshotListener
-                }
+                if (error != null || snapshot == null) return@addSnapshotListener
                 val entries = snapshot.documents.map { doc ->
                     LeaderboardEntry(
                         uid = doc.getString("uid") ?: doc.id,

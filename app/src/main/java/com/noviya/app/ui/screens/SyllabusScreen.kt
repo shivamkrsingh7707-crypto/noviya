@@ -1,7 +1,5 @@
 package com.noviya.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +19,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,17 +41,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.noviya.app.data.local.ChapterStatus
 import com.noviya.app.ui.NoviyaViewModel
-import com.noviya.app.ui.theme.CyanGlow
-import com.noviya.app.ui.theme.ElectricBlue
+import com.noviya.app.ui.components.LiquidGlassCard
 import com.noviya.app.ui.theme.IceWhite
+import com.noviya.app.ui.theme.LocalNoviyaTheme
 import com.noviya.app.ui.theme.MidnightBg
-import com.noviya.app.ui.theme.NavyBorder
 import com.noviya.app.ui.theme.NavyElevated
 import com.noviya.app.ui.theme.NavySurface
 import com.noviya.app.ui.theme.SlateMuted
 
 @Composable
 fun SyllabusScreen(viewModel: NoviyaViewModel) {
+    val theme = LocalNoviyaTheme.current
     val chapters by viewModel.syllabusChapters.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
     var subjectInput by remember { mutableStateOf("") }
@@ -70,7 +66,7 @@ fun SyllabusScreen(viewModel: NoviyaViewModel) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = ElectricBlue,
+                containerColor = theme.primary,
                 contentColor = IceWhite
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Chapter")
@@ -83,18 +79,9 @@ fun SyllabusScreen(viewModel: NoviyaViewModel) {
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            Text(
-                "Subjects & Syllabus",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = IceWhite
-            )
+            Text("Subjects & Syllabus", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = IceWhite)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "$completedCount of ${chapters.size} chapters completed",
-                style = MaterialTheme.typography.bodySmall,
-                color = SlateMuted
-            )
+            Text("$completedCount of ${chapters.size} chapters completed", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { progress },
@@ -102,7 +89,7 @@ fun SyllabusScreen(viewModel: NoviyaViewModel) {
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
-                color = CyanGlow,
+                color = theme.glow,
                 trackColor = NavyElevated
             )
             Spacer(modifier = Modifier.height(14.dp))
@@ -127,13 +114,10 @@ fun SyllabusScreen(viewModel: NoviyaViewModel) {
                             ChapterStatus.COMPLETED -> "Completed"
                         }
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { viewModel.cycleChapterStatus(chapter) },
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, NavyBorder),
-                            colors = CardDefaults.cardColors(containerColor = NavySurface)
+                        LiquidGlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            highlightBorder = chapter.status == ChapterStatus.COMPLETED,
+                            onClick = { viewModel.cycleChapterStatus(chapter) }
                         ) {
                             Row(
                                 modifier = Modifier
@@ -150,15 +134,11 @@ fun SyllabusScreen(viewModel: NoviyaViewModel) {
                                     Icon(
                                         imageVector = statusIcon,
                                         contentDescription = statusLabel,
-                                        tint = if (chapter.status == ChapterStatus.COMPLETED) CyanGlow else ElectricBlue
+                                        tint = if (chapter.status == ChapterStatus.COMPLETED) theme.glow else theme.primary
                                     )
                                     Column {
                                         Text(chapter.chapterTitle, style = MaterialTheme.typography.titleSmall, color = IceWhite)
-                                        Text(
-                                            "${chapter.subject} • $statusLabel",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = SlateMuted
-                                        )
+                                        Text("${chapter.subject} • $statusLabel", style = MaterialTheme.typography.bodySmall, color = SlateMuted)
                                     }
                                 }
                                 IconButton(onClick = { viewModel.deleteChapter(chapter) }) {
@@ -201,14 +181,10 @@ fun SyllabusScreen(viewModel: NoviyaViewModel) {
                     subjectInput = ""
                     chapterInput = ""
                     showAddDialog = false
-                }) {
-                    Text("Add", color = CyanGlow)
-                }
+                }) { Text("Add", color = theme.glow) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
-                    Text("Cancel", color = SlateMuted)
-                }
+                TextButton(onClick = { showAddDialog = false }) { Text("Cancel", color = SlateMuted) }
             }
         )
     }

@@ -39,30 +39,33 @@ class TokenSyncWorker(
             val trackedApps = dao.getAllOnce()
             if (trackedApps.isEmpty()) return@withLock 0L
 
-            val todayUsage = UsageStatsHelper.getTodayForegroundMinutesByPackage(context)
-            var newlyEarnedTokens = 0L
+            val todaySeconds = UsageStatsHelper.getTodayForegroundSecondsByPackage(context)
+            var totalDeltaSeconds = 0L
 
             for (app in trackedApps) {
-                val currentMinutes = todayUsage[app.packageName] ?: 0L
-                val deltaMinutes = when {
-                    currentMinutes > app.lastRecordedMinutes -> currentMinutes - app.lastRecordedMinutes
-                    currentMinutes < app.lastRecordedMinutes -> currentMinutes
+                val currentSeconds = todaySeconds[app.packageName] ?: 0L
+                val deltaSeconds = when {
+                    currentSeconds > app.lastRecordedSeconds -> currentSeconds - app.lastRecordedSeconds
+                    currentSeconds < app.lastRecordedSeconds -> currentSeconds
                     else -> 0L
                 }
-                if (deltaMinutes > 0L) {
-                    newlyEarnedTokens += deltaMinutes * UsageStatsHelper.TOKENS_PER_MINUTE
+                if (deltaSeconds > 0L) {
+                    totalDeltaSeconds += deltaSeconds
                 }
-                if (currentMinutes != app.lastRecordedMinutes) {
-                    dao.upsert(app.copy(lastRecordedMinutes = currentMinutes))
+                if (currentSeconds != app.lastRecordedSeconds || deltaSeconds > 0L) {
+                    dao.upsert(
+                        app.copy(
+                            lastRecordedSeconds = currentSeconds,
+                            totalEarnedSeconds = app.totalEarnedSeconds + deltaSeconds
+                        )
+                    )
                 }
             }
 
-            if (newlyEarnedTokens > 0L) {
-                prefs.addTokens(newlyEarnedTokens)
-            }
+            val earnedTokens = prefs.addStudySecondsAndConvertToTokens(totalDeltaSeconds)
             prefs.setLastSyncTimestamp(System.currentTimeMillis())
             repo.syncUserTokens(prefs.displayName.value, prefs.totalTokens.value)
-            return@withLock newlyEarnedTokens
+            return@withLock earnedTokens
         }
     }
 }

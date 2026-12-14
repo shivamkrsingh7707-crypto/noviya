@@ -1,6 +1,7 @@
 package com.noviya.app.data.usage
 
 import android.app.AppOpsManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -51,7 +52,11 @@ object UsageStatsHelper {
             .sortedBy { it.appName.lowercase() }
     }
 
-    fun getTodayForegroundMinutesByPackage(context: Context): Map<String, Long> {
+    /**
+     * Uses UsageEvents (ACTIVITY_RESUMED / ACTIVITY_PAUSED) for real-time second-accurate
+     * foreground tracking today, falling back to queryUsageStats if needed.
+     */
+    fun getTodayForegroundSecondsByPackage(context: Context): Map<String, Long> {
         if (!hasUsageAccessPermission(context)) return emptyMap()
         val usageManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
 
@@ -64,19 +69,51 @@ object UsageStatsHelper {
         val startMillis = calendar.timeInMillis
         val endMillis = System.currentTimeMillis()
 
-        val stats = usageManager.queryUsageStats(
-            UsageStatsManager.INTERVAL_DAILY,
-            startMillis,
-            endMillis
-        ) ?: return emptyMap()
+        val events = usageManager.queryEvents(startMillis, endMillis)
+        val event = UsageEvents.Event()
+        val openStartByPkg = mutableMapOf<String, Long>()
+        val totalMillisByPkg = mutableMapOf<String, Long>()
 
-        val totals = mutableMapOf<String, Long>()
-        for (stat in stats) {
-            val minutes = stat.totalTimeInForeground / 60_000L
-            if (minutes > 0L) {
-                totals[stat.packageName] = (totals[stat.packageName] ?: 0L) + minutes
+        while (events != null && events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val pkg = event.packageName ?: continue
+            when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    if (!openStartByPkg.containsKey(pkg)) {
+                        openStartByPkg[pkg] = event.timeStamp
+                    }
+                }
+                UsageEvents.Event.ACTIVITY_PAUSED,
+                UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    val start = openStartByPkg.remove(pkg)
+                    if (start != null && event.timeStamp > start) {
+                        totalMillisByPkg[pkg] = (totalMillisByPkg[pkg] ?: 0L) + (event.timeStamp - start)
+                    }
+                }
             }
         }
-        return totals
+
+        // Include currently active foreground app up to now
+        for ((pkg, start) in openStartByPkg) {
+            if (endMillis > start) {
+                totalMillisByPkg[pkg] = (totalMillisByPkg[pkg] ?: 0L) + (endMillis - start)
+            }
+        }
+
+        if (totalMillisByPkg.isEmpty()) {
+            val stats = usageManager.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY,
+                startMillis,
+                endMillis
+            ) ?: emptyList()
+            for (stat in stats) {
+                if (stat.totalTimeInForeground > 0L) {
+                    totalMillisByPkg[stat.packageName] =
+                        (totalMillisByPkg[stat.packageName] ?: 0L) + stat.totalTimeInForeground
+                }
+            }
+        }
+
+        return totalMillisByPkg.mapValues { (_, ms) -> ms / 1000L }
     }
 }

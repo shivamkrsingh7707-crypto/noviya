@@ -7,7 +7,8 @@ import androidx.room.PrimaryKey
 data class TrackedStudyAppEntity(
     @PrimaryKey val packageName: String,
     val appName: String,
-    val lastRecordedMinutes: Long = 0L,
+    val lastRecordedSeconds: Long = 0L,
+    val totalEarnedSeconds: Long = 0L,
     val addedAt: Long = System.currentTimeMillis()
 )
 
@@ -20,12 +21,23 @@ data class FocusSessionEntity(
     val completedAt: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "note_folders")
+data class NoteFolderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val subjectName: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 @Entity(tableName = "private_notes")
 data class PrivateNoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val folderId: Long = 0L,
+    val subjectName: String = "General",
     val title: String,
     val content: String,
     val imagePath: String? = null,
+    val isMindmap: Boolean = false,
+    val mindmapJson: String? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
 

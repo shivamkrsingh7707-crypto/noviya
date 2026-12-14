@@ -28,24 +28,27 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.noviya.app.ui.theme.CyanGlow
-import com.noviya.app.ui.theme.ElectricBlue
 import com.noviya.app.ui.theme.IceWhite
+import com.noviya.app.ui.theme.LocalNoviyaTheme
 import com.noviya.app.ui.theme.MidnightBg
-import com.noviya.app.ui.theme.NavyHeroTop
 import kotlinx.coroutines.delay
 
 private val SnapEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 @Composable
 fun LaunchSplashOverlay(onFinished: () -> Unit) {
-    val scale = remember { Animatable(0.88f) }
+    val theme = LocalNoviyaTheme.current
+    val scale = remember { Animatable(if (theme.animationsEnabled) 0.88f else 1f) }
     val alpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        scale.animateTo(1f, tween(durationMillis = 130, easing = SnapEasing))
-        delay(60)
-        alpha.animateTo(0f, tween(durationMillis = 110, easing = FastOutSlowInEasing))
+        if (!theme.animationsEnabled) {
+            onFinished()
+            return@LaunchedEffect
+        }
+        scale.animateTo(1f, tween(durationMillis = 120, easing = SnapEasing))
+        delay(50)
+        alpha.animateTo(0f, tween(durationMillis = 100, easing = FastOutSlowInEasing))
         onFinished()
     }
 
@@ -55,7 +58,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
             .graphicsLayer { this.alpha = alpha.value }
             .background(
                 Brush.verticalGradient(
-                    listOf(NavyHeroTop.copy(alpha = 0.45f), MidnightBg, MidnightBg)
+                    listOf(theme.heroTop.copy(alpha = 0.45f), MidnightBg, MidnightBg)
                 )
             ),
         contentAlignment = Alignment.Center
@@ -80,10 +83,10 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                     lineTo(w * 0.12f, h * 0.30f)
                     close()
                 }
-                drawPath(path = shield, color = ElectricBlue.copy(alpha = 0.22f))
+                drawPath(path = shield, color = theme.primary.copy(alpha = 0.22f))
                 drawPath(
                     path = shield,
-                    color = CyanGlow,
+                    color = theme.glow,
                     style = Stroke(width = w * 0.04f, join = StrokeJoin.Round)
                 )
 
@@ -94,7 +97,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                     lineTo(w * 0.39f, h * 0.38f)
                     close()
                 }
-                drawPath(path = diamond, color = CyanGlow)
+                drawPath(path = diamond, color = theme.glow)
 
                 val book = Path().apply {
                     moveTo(w * 0.26f, h * 0.56f)
@@ -111,7 +114,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                     style = Stroke(width = w * 0.045f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
                 drawLine(
-                    color = CyanGlow,
+                    color = theme.glow,
                     start = Offset(w * 0.50f, h * 0.59f),
                     end = Offset(w * 0.50f, h * 0.77f),
                     strokeWidth = w * 0.035f,

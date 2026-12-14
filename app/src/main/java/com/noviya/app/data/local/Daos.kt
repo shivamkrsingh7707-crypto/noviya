@@ -33,12 +33,27 @@ interface FocusSessionDao {
 }
 
 @Dao
+interface NoteFolderDao {
+    @Query("SELECT * FROM note_folders ORDER BY subjectName ASC")
+    fun observeAll(): Flow<List<NoteFolderEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(folder: NoteFolderEntity)
+
+    @Delete
+    suspend fun delete(folder: NoteFolderEntity)
+}
+
+@Dao
 interface PrivateNoteDao {
     @Query("SELECT * FROM private_notes ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<PrivateNoteEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(note: PrivateNoteEntity)
+
+    @Update
+    suspend fun update(note: PrivateNoteEntity)
 
     @Delete
     suspend fun delete(note: PrivateNoteEntity)

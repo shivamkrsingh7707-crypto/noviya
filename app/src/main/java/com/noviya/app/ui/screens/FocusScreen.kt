@@ -26,8 +26,6 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -40,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,24 +52,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noviya.app.ui.NoviyaViewModel
-import com.noviya.app.ui.theme.CyanGlow
-import com.noviya.app.ui.theme.ElectricBlue
+import com.noviya.app.ui.components.LiquidGlassCard
 import com.noviya.app.ui.theme.IceWhite
+import com.noviya.app.ui.theme.LocalNoviyaTheme
 import com.noviya.app.ui.theme.MidnightBg
 import com.noviya.app.ui.theme.NavyBorder
-import com.noviya.app.ui.theme.NavyElevated
-import com.noviya.app.ui.theme.NavyHeroBottom
-import com.noviya.app.ui.theme.NavyHeroTop
 import com.noviya.app.ui.theme.NavySurface
 import com.noviya.app.ui.theme.SlateMuted
+import kotlinx.coroutines.delay
 
 @Composable
 fun FocusScreen(viewModel: NoviyaViewModel) {
+    val theme = LocalNoviyaTheme.current
     val totalTokens by viewModel.totalTokens.collectAsState()
     val trackedApps by viewModel.trackedApps.collectAsState()
     val installedApps by viewModel.installedApps.collectAsState()
     val hasPermission by viewModel.hasUsagePermission.collectAsState()
-    val todayMinutes by viewModel.todayMinutesByPackage.collectAsState()
+    val todaySeconds by viewModel.todaySecondsByPackage.collectAsState()
 
     val selectedMinutes by viewModel.selectedDurationMinutes.collectAsState()
     val remainingSeconds by viewModel.remainingSeconds.collectAsState()
@@ -79,6 +77,13 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
 
     var showAppPicker by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            viewModel.refreshUsageAndSync()
+            delay(15_000L)
+        }
+    }
 
     val minsLeft = remainingSeconds / 60
     val secsLeft = remainingSeconds % 60
@@ -90,7 +95,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAppPicker = true },
-                containerColor = ElectricBlue,
+                containerColor = theme.primary,
                 contentColor = IceWhite
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Study App")
@@ -109,7 +114,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(NavyHeroTop, NavyHeroBottom)))
+                        .background(Brush.linearGradient(listOf(theme.heroTop, theme.heroBottom)))
                         .padding(18.dp)
                 ) {
                     Row(
@@ -121,7 +126,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                             Text(
                                 "NOVIYA TOKEN BALANCE",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = CyanGlow,
+                                color = theme.glow,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
@@ -137,38 +142,23 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                             )
                         }
                         IconButton(onClick = { viewModel.refreshUsageAndSync() }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Sync Screen Time", tint = CyanGlow)
+                            Icon(Icons.Default.Refresh, contentDescription = "Sync Screen Time", tint = theme.glow)
                         }
                     }
                 }
             }
 
-            // FocusX Pomodoro Card
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, NavyBorder),
-                    colors = CardDefaults.cardColors(containerColor = NavySurface)
-                ) {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth(), highlightBorder = true) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            "Focus Timer • $focusSubject",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = CyanGlow
-                        )
+                        Text("Focus Timer • $focusSubject", style = MaterialTheme.typography.titleSmall, color = theme.glow)
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            timerFormatted,
-                            fontSize = 44.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = IceWhite
-                        )
+                        Text(timerFormatted, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = IceWhite)
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 25, 50).forEach { preset ->
@@ -177,7 +167,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                                     onClick = { viewModel.setFocusPreset(preset) },
                                     label = { Text("${preset}m") },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = ElectricBlue,
+                                        selectedContainerColor = theme.primary,
                                         selectedLabelColor = IceWhite
                                     )
                                 )
@@ -187,7 +177,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(
                                 onClick = { viewModel.toggleTimer() },
-                                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue)
+                                colors = ButtonDefaults.buttonColors(containerColor = theme.primary)
                             ) {
                                 Icon(
                                     if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -200,7 +190,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                                 onClick = { viewModel.resetTimer() },
                                 border = BorderStroke(1.dp, NavyBorder)
                             ) {
-                                Icon(Icons.Default.RestartAlt, contentDescription = null, tint = CyanGlow)
+                                Icon(Icons.Default.RestartAlt, contentDescription = null, tint = theme.glow)
                                 Text(" Reset", color = IceWhite)
                             }
                         }
@@ -210,29 +200,19 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
 
             if (!hasPermission) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, NavyBorder),
-                        colors = CardDefaults.cardColors(containerColor = NavyElevated)
-                    ) {
+                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                "Usage Access Required",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = IceWhite
-                            )
+                            Text("Usage Access Required", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = IceWhite)
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                "Enable Usage Access to earn 5 Tokens/min automatically from your added study apps.",
+                                "Enable Usage Access so Noviya can count real-time screen time from your added study apps.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = SlateMuted
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Button(
                                 onClick = { viewModel.openUsageSettings() },
-                                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue)
+                                colors = ButtonDefaults.buttonColors(containerColor = theme.primary)
                             ) {
                                 Text("Open Usage Settings", color = IceWhite)
                             }
@@ -242,12 +222,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
             }
 
             item {
-                Text(
-                    "Tracked Study Apps",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = IceWhite
-                )
+                Text("Tracked Study Apps", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = IceWhite)
             }
 
             if (trackedApps.isEmpty()) {
@@ -260,13 +235,11 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                 }
             } else {
                 items(trackedApps, key = { it.packageName }) { app ->
-                    val mins = todayMinutes[app.packageName] ?: app.lastRecordedMinutes
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, NavyBorder),
-                        colors = CardDefaults.cardColors(containerColor = NavySurface)
-                    ) {
+                    val secs = todaySeconds[app.packageName] ?: app.lastRecordedSeconds
+                    val mins = secs / 60L
+                    val remSecs = secs % 60L
+                    val earnedMins = app.totalEarnedSeconds / 60L
+                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -277,9 +250,9 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(app.appName, style = MaterialTheme.typography.titleSmall, color = IceWhite)
                                 Text(
-                                    "$mins min today • ${mins * 5} Tokens",
+                                    "${mins}m ${remSecs}s today • +${earnedMins * 5} Tokens earned",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = CyanGlow
+                                    color = theme.glow
                                 )
                             }
                             IconButton(onClick = { viewModel.removeStudyApp(app) }) {
@@ -295,8 +268,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
     if (showAppPicker) {
         val trackedSet = trackedApps.map { it.packageName }.toSet()
         val filtered = installedApps.filter {
-            it.packageName !in trackedSet &&
-                it.appName.contains(searchQuery, ignoreCase = true)
+            it.packageName !in trackedSet && it.appName.contains(searchQuery, ignoreCase = true)
         }
         AlertDialog(
             onDismissRequest = { showAppPicker = false },
@@ -331,7 +303,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
             },
             confirmButton = {
                 TextButton(onClick = { showAppPicker = false }) {
-                    Text("Close", color = CyanGlow)
+                    Text("Close", color = theme.glow)
                 }
             }
         )
