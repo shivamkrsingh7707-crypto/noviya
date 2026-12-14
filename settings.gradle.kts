@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "StudyTokenApp"
+rootProject.name = "Noviya"
 include(":app")

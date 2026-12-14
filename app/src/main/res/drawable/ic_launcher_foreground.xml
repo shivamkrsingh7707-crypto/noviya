@@ -4,18 +4,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer hexagonal tech shield -->
     <path
         android:fillColor="#163B82F6"
         android:pathData="M54,22 L81,37 L81,69 L54,84 L27,69 L27,37 Z"
         android:strokeWidth="2.4"
         android:strokeColor="#38BDF8"
         android:strokeLineJoin="round" />
-    <!-- Glowing token diamond at top center -->
     <path
         android:fillColor="#38BDF8"
         android:pathData="M54,32 L62,42 L54,52 L46,42 Z" />
-    <!-- Crisp ice-white open study book wings -->
     <path
         android:pathData="M35,55 Q44.5,51 54,57 Q63.5,51 73,55 L73,70 Q63.5,66 54,72 Q44.5,66 35,70 Z"
         android:fillColor="#1FF8FAFC"
@@ -23,7 +20,6 @@
         android:strokeColor="#F8FAFC"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-    <!-- Center book spine -->
     <path
         android:pathData="M54,57 L54,72"
         android:strokeWidth="2.4"
