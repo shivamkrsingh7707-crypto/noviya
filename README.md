@@ -15,4 +15,3 @@ Push this repository to GitHub; `.github/workflows/android-build.yml` uses JDK 1
 2. Register an Android app with package name `com.study.tokenapp`.
 3. Enable **Anonymous Authentication** and **Cloud Firestore**.
 4. Download `google-services.json` and place it at `app/google-services.json` (the build script applies the Google Services plugin automatically when this file is present).
-# noviya
