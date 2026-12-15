@@ -15,7 +15,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -296,50 +302,109 @@ fun decodeMindmap(json: String?): List<MindmapNode> {
 @Composable
 fun MindmapCanvasView(
     nodes: List<MindmapNode>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedParentId: Int? = null,
+    onNodeClick: ((MindmapNode) -> Unit)? = null
 ) {
     val theme = LocalNoviyaTheme.current
-    Canvas(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(MidnightBg)
             .border(1.dp, NavyBorder, RoundedCornerShape(16.dp))
     ) {
-        if (nodes.isEmpty()) return@Canvas
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val positions = mutableMapOf<Int, Offset>()
-        val root = nodes.firstOrNull { it.parentId == null } ?: nodes.first()
-        positions[root.id] = center
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
 
-        val children = nodes.filter { it.id != root.id }
-        val radius = (minOf(size.width, size.height) * 0.34f).coerceAtLeast(80f)
-        children.forEachIndexed { idx, node ->
-            val angle = (2.0 * Math.PI * idx) / children.size.coerceAtLeast(1)
-            val parentPos = positions[node.parentId] ?: center
-            val pos = Offset(
-                x = parentPos.x + (radius * cos(angle)).toFloat(),
-                y = parentPos.y + (radius * sin(angle)).toFloat()
-            )
-            positions[node.id] = pos
-        }
+        if (nodes.isNotEmpty() && widthPx > 0f && heightPx > 0f) {
+            val center = Offset(widthPx / 2f, heightPx / 2f)
+            val positions = mutableMapOf<Int, Offset>()
+            val root = nodes.firstOrNull { it.parentId == null } ?: nodes.first()
+            positions[root.id] = center
 
-        // Draw curved connections
-        children.forEach { node ->
-            val from = positions[node.parentId] ?: center
-            val to = positions[node.id] ?: center
-            val path = Path().apply {
-                moveTo(from.x, from.y)
-                quadraticTo((from.x + to.x) / 2f, from.y, to.x, to.y)
+            val level1 = nodes.filter { it.parentId == root.id }
+            val r1 = (minOf(widthPx, heightPx) * 0.30f).coerceAtLeast(85f)
+            level1.forEachIndexed { idx, node ->
+                val angle = (2.0 * Math.PI * idx) / level1.size.coerceAtLeast(1) - (Math.PI / 2.0)
+                positions[node.id] = Offset(
+                    x = center.x + (r1 * cos(angle)).toFloat(),
+                    y = center.y + (r1 * sin(angle)).toFloat()
+                )
             }
-            drawPath(path, color = theme.glow.copy(alpha = 0.7f), style = Stroke(width = 4f))
-        }
 
-        // Draw nodes
-        nodes.forEach { node ->
-            val pos = positions[node.id] ?: center
-            val r = if (node.parentId == null) 34f else 24f
-            drawCircle(color = Color(node.colorHex), radius = r, center = pos)
-            drawCircle(color = IceWhite.copy(alpha = 0.7f), radius = r, center = pos, style = Stroke(width = 2.5f))
+            val level2Plus = nodes.filter { it.id != root.id && it.parentId != root.id }
+            val grouped = level2Plus.groupBy { it.parentId }
+            grouped.forEach { (pid, children) ->
+                val parentPos = positions[pid] ?: center
+                val dx = parentPos.x - center.x
+                val dy = parentPos.y - center.y
+                val baseAngle = kotlin.math.atan2(dy.toDouble(), dx.toDouble())
+                val r2 = (minOf(widthPx, heightPx) * 0.20f).coerceAtLeast(62f)
+                children.forEachIndexed { idx, child ->
+                    val spread = 0.55 * (idx - (children.size - 1) / 2.0)
+                    val a = baseAngle + spread
+                    positions[child.id] = Offset(
+                        x = (parentPos.x + r2 * cos(a)).toFloat().coerceIn(60f, widthPx - 60f),
+                        y = (parentPos.y + r2 * sin(a)).toFloat().coerceIn(40f, heightPx - 40f)
+                    )
+                }
+            }
+
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                nodes.filter { it.id != root.id }.forEach { node ->
+                    val from = positions[node.parentId] ?: center
+                    val to = positions[node.id] ?: center
+                    val path = Path().apply {
+                        moveTo(from.x, from.y)
+                        quadraticTo((from.x + to.x) / 2f, from.y, to.x, to.y)
+                    }
+                    drawPath(path, color = Color(node.colorHex).copy(alpha = 0.75f), style = Stroke(width = 4f))
+                }
+            }
+
+            nodes.forEach { node ->
+                val pos = positions[node.id] ?: center
+                val isRoot = node.parentId == null
+                val isSelected = selectedParentId == node.id
+                val pillWidthDp = if (isRoot) 116.dp else 96.dp
+                val pillHeightDp = if (isRoot) 38.dp else 32.dp
+                val halfW = with(density) { (pillWidthDp / 2).toPx() }
+                val halfH = with(density) { (pillHeightDp / 2).toPx() }
+
+                Surface(
+                    modifier = Modifier
+                        .offset {
+                            androidx.compose.ui.unit.IntOffset(
+                                (pos.x - halfW).toInt(),
+                                (pos.y - halfH).toInt()
+                            )
+                        }
+                        .width(pillWidthDp)
+                        .height(pillHeightDp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .then(
+                            if (onNodeClick != null) Modifier.clickable { onNodeClick(node) } else Modifier
+                        ),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(node.colorHex).copy(alpha = if (isRoot) 0.92f else 0.78f),
+                    border = BorderStroke(
+                        width = if (isSelected) 2.5.dp else 1.2.dp,
+                        color = if (isSelected) theme.glow else IceWhite.copy(alpha = 0.75f)
+                    )
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                        Text(
+                            text = node.text,
+                            color = IceWhite,
+                            fontWeight = if (isRoot) FontWeight.Bold else FontWeight.Medium,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -357,8 +422,11 @@ fun MindmapCreatorDialog(
             MindmapNode(id = 1, text = "Main Topic", parentId = null, colorHex = 0xFF3B82F6)
         )
     }
+    var selectedParentId by remember { mutableStateOf(1) }
     var selectedColorHex by remember { mutableStateOf(0xFF38BDF8L) }
     val branchColors = listOf(0xFF38BDF8L, 0xFF3B82F6L, 0xFF10B981L, 0xFFF59E0BL, 0xFFF43F5EL)
+
+    val selectedParentName = nodes.firstOrNull { it.id == selectedParentId }?.text ?: "Main Topic"
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -392,13 +460,19 @@ fun MindmapCreatorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Adding branch under: $selectedParentName (tap any node below to switch)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = theme.glow
+                )
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = branchText,
                         onValueChange = { branchText = it },
-                        label = { Text("Add Branch Node") },
+                        label = { Text("Branch Text") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -406,7 +480,7 @@ fun MindmapCreatorDialog(
                         onClick = {
                             if (branchText.isNotBlank()) {
                                 val nextId = (nodes.maxOfOrNull { it.id } ?: 1) + 1
-                                nodes.add(MindmapNode(nextId, branchText.trim(), 1, selectedColorHex))
+                                nodes.add(MindmapNode(nextId, branchText.trim(), selectedParentId, selectedColorHex))
                                 branchText = ""
                             }
                         },
@@ -433,12 +507,11 @@ fun MindmapCreatorDialog(
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-                MindmapCanvasView(nodes = nodes.toList(), modifier = Modifier.weight(1f).fillMaxWidth())
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "Nodes: " + nodes.joinToString(" • ") { it.text },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SlateMuted
+                MindmapCanvasView(
+                    nodes = nodes.toList(),
+                    selectedParentId = selectedParentId,
+                    onNodeClick = { clicked -> selectedParentId = clicked.id },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 

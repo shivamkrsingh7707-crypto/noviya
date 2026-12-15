@@ -46,9 +46,9 @@ class TokenPreferences(context: Context) {
     fun addStudySecondsAndConvertToTokens(deltaSeconds: Long): Long {
         if (deltaSeconds <= 0L) return 0L
         val totalPending = _pendingStudySeconds.value + deltaSeconds
-        val earnedMinutes = totalPending / 60L
-        val remainingSeconds = totalPending % 60L
-        val earnedTokens = earnedMinutes * 5L
+        // 1 minute (60s) = 5 Tokens -> 12s = 1 Token for instant crediting
+        val earnedTokens = totalPending / 12L
+        val remainingSeconds = totalPending % 12L
 
         val editor = prefs.edit().putLong(KEY_PENDING_SECONDS, remainingSeconds)
         if (earnedTokens > 0L) {

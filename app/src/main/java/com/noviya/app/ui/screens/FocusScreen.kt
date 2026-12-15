@@ -12,7 +12,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,7 +96,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
     val timerFormatted = "%02d:%02d".format(minsLeft, secsLeft)
 
     Scaffold(
-        containerColor = MidnightBg,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
@@ -149,16 +155,44 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
             }
 
             item {
-                LiquidGlassCard(modifier = Modifier.fillMaxWidth(), highlightBorder = true) {
+                val totalSecs = (selectedMinutes * 60L).coerceAtLeast(1L)
+                val progressFraction = remainingSeconds.toFloat() / totalSecs.toFloat()
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 28.dp, highlightBorder = true, elevation = 16.dp) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
+                            .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("Focus Timer • $focusSubject", style = MaterialTheme.typography.titleSmall, color = theme.glow)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(timerFormatted, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = IceWhite)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 4.dp)) {
+                            androidx.compose.foundation.Canvas(modifier = Modifier.height(156.dp).fillMaxWidth(0.55f)) {
+                                val diameter = minOf(size.width, size.height)
+                                val stroke = 10.dp.toPx()
+                                val topLeft = androidx.compose.ui.geometry.Offset((size.width - diameter) / 2f + stroke / 2f, (size.height - diameter) / 2f + stroke / 2f)
+                                val arcSize = androidx.compose.ui.geometry.Size(diameter - stroke, diameter - stroke)
+                                drawArc(
+                                    color = theme.primary.copy(alpha = 0.22f),
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                )
+                                drawArc(
+                                    brush = Brush.sweepGradient(listOf(theme.primary, theme.glow, theme.primary)),
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * progressFraction,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                )
+                            }
+                            Text(timerFormatted, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = IceWhite)
+                        }
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 25, 50).forEach { preset ->
@@ -238,7 +272,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                     val secs = todaySeconds[app.packageName] ?: app.lastRecordedSeconds
                     val mins = secs / 60L
                     val remSecs = secs % 60L
-                    val earnedMins = app.totalEarnedSeconds / 60L
+                    val earnedTokens = app.totalEarnedSeconds / 12L
                     LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
@@ -250,7 +284,7 @@ fun FocusScreen(viewModel: NoviyaViewModel) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(app.appName, style = MaterialTheme.typography.titleSmall, color = IceWhite)
                                 Text(
-                                    "${mins}m ${remSecs}s today • +${earnedMins * 5} Tokens earned",
+                                    "${mins}m ${remSecs}s today • +$earnedTokens Tokens earned",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = theme.glow
                                 )

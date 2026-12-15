@@ -11,7 +11,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Book
@@ -88,7 +94,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoviyaAppRoot(viewModel: NoviyaViewModel) {
     val theme = LocalNoviyaTheme.current
@@ -119,40 +124,109 @@ fun NoviyaAppRoot(viewModel: NoviyaViewModel) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        com.noviya.app.ui.components.AmbientLiquidBackdrop(modifier = Modifier.fillMaxSize())
+
         Scaffold(
-            containerColor = MidnightBg,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MidnightBg),
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Noviya", color = IceWhite, fontWeight = FontWeight.Bold)
-                            Text("  •  $totalTokens Tokens", color = theme.glow, fontWeight = FontWeight.Medium)
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { showSettings = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings", tint = IceWhite)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    com.noviya.app.ui.components.LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 26.dp,
+                        highlightBorder = true
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Noviya",
+                                    color = IceWhite,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp)
+                                )
+                                Text(
+                                    "  •  $totalTokens Tokens",
+                                    color = theme.glow,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { showSettings = true },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = IceWhite)
+                            }
                         }
                     }
-                )
+                }
             },
             bottomBar = {
-                NavigationBar(containerColor = NavySurface) {
-                    tabs.forEachIndexed { index, tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = theme.glow,
-                                selectedTextColor = IceWhite,
-                                indicatorColor = theme.primary.copy(alpha = 0.24f),
-                                unselectedIconColor = SlateMuted,
-                                unselectedTextColor = SlateMuted
-                            )
-                        )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    com.noviya.app.ui.components.LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 30.dp,
+                        highlightBorder = true,
+                        elevation = 16.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            tabs.forEachIndexed { index, tab ->
+                                val isSelected = selectedTab == index
+                                com.noviya.app.ui.components.LiquidGlassCard(
+                                    modifier = Modifier.weight(1f).padding(horizontal = 2.dp),
+                                    cornerRadius = 22.dp,
+                                    highlightBorder = isSelected,
+                                    elevation = if (isSelected) 6.dp else 0.dp,
+                                    onClick = { selectedTab = index }
+                                ) {
+                                    androidx.compose.foundation.layout.Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(
+                                                if (isSelected) theme.primary.copy(alpha = 0.28f)
+                                                else androidx.compose.ui.graphics.Color.Transparent
+                                            )
+                                            .padding(vertical = 7.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(
+                                            tab.icon,
+                                            contentDescription = tab.label,
+                                            tint = if (isSelected) theme.glow else SlateMuted,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            tab.label,
+                                            color = if (isSelected) IceWhite else SlateMuted,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                            fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

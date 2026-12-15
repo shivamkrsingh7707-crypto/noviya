@@ -100,16 +100,12 @@ object UsageStatsHelper {
             }
         }
 
-        if (totalMillisByPkg.isEmpty()) {
-            val stats = usageManager.queryUsageStats(
-                UsageStatsManager.INTERVAL_DAILY,
-                startMillis,
-                endMillis
-            ) ?: emptyList()
-            for (stat in stats) {
-                if (stat.totalTimeInForeground > 0L) {
-                    totalMillisByPkg[stat.packageName] =
-                        (totalMillisByPkg[stat.packageName] ?: 0L) + stat.totalTimeInForeground
+        val aggregated = usageManager.queryAndAggregateUsageStats(startMillis, endMillis) ?: emptyMap()
+        for ((pkg, stat) in aggregated) {
+            if (stat.totalTimeInForeground > 0L) {
+                val prev = totalMillisByPkg[pkg] ?: 0L
+                if (stat.totalTimeInForeground > prev) {
+                    totalMillisByPkg[pkg] = stat.totalTimeInForeground
                 }
             }
         }
