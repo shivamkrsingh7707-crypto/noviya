@@ -1,5 +1,6 @@
 package com.noviya.app.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,11 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +47,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.noviya.app.R
 import com.noviya.app.data.local.NoviyaColorPalette
@@ -62,6 +62,15 @@ import com.noviya.app.ui.theme.NavySurface
 import com.noviya.app.ui.theme.SlateMuted
 import kotlinx.coroutines.launch
 
+private fun resolveWebClientId(context: Context, fallback: String): String {
+    val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+    if (resId != 0) {
+        val value = context.getString(resId)
+        if (value.isNotBlank()) return value
+    }
+    return fallback
+}
+
 @Composable
 fun SettingsDialog(
     viewModel: NoviyaViewModel,
@@ -71,7 +80,8 @@ fun SettingsDialog(
     val scope = rememberCoroutineScope()
     val theme = LocalNoviyaTheme.current
 
-    val webClientId = stringResource(R.string.google_web_client_id)
+    val fallbackClientId = stringResource(R.string.google_web_client_id)
+    val webClientId = resolveWebClientId(context, fallbackClientId)
     val googleEmail by viewModel.googleEmail.collectAsState()
     val authMessage by viewModel.authMessage.collectAsState()
     val animationsEnabled by viewModel.animationsEnabled.collectAsState()
@@ -136,9 +146,15 @@ fun SettingsDialog(
                             )
                             Button(
                                 onClick = {
+                                    if (!viewModel.isFirebaseConnected || webClientId.startsWith("YOUR_WEB_CLIENT_ID")) {
+                                        viewModel.setAuthError(
+                                            "Google Sign-In requires Firebase setup: add app/google-services.json with your Android SHA-1 & Google Auth enabled, then rebuild."
+                                        )
+                                        return@Button
+                                    }
                                     scope.launch {
+                                        val credentialManager = CredentialManager.create(context)
                                         runCatching {
-                                            val credentialManager = CredentialManager.create(context)
                                             val googleIdOption = GetGoogleIdOption.Builder()
                                                 .setFilterByAuthorizedAccounts(false)
                                                 .setServerClientId(webClientId)
@@ -146,11 +162,27 @@ fun SettingsDialog(
                                             val request = GetCredentialRequest.Builder()
                                                 .addCredentialOption(googleIdOption)
                                                 .build()
-                                            val result = credentialManager.getCredential(context, request)
+                                            credentialManager.getCredential(context, request)
+                                        }.recoverCatching { err ->
+                                            if (err is NoCredentialException) {
+                                                val signInOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+                                                val fallbackRequest = GetCredentialRequest.Builder()
+                                                    .addCredentialOption(signInOption)
+                                                    .build()
+                                                credentialManager.getCredential(context, fallbackRequest)
+                                            } else {
+                                                throw err
+                                            }
+                                        }.onSuccess { result ->
                                             val cred = GoogleIdTokenCredential.createFrom(result.credential.data)
                                             viewModel.signInWithGoogleToken(cred.idToken)
                                         }.onFailure { err ->
-                                            viewModel.setAuthError(err.message ?: "Google Sign-In unavailable")
+                                            val msg = if (err is NoCredentialException) {
+                                                "No Google credentials found. Ensure a Google account is signed in on this phone and your app SHA-1 is added in Firebase Console."
+                                            } else {
+                                                err.message ?: "Google Sign-In unavailable"
+                                            }
+                                            viewModel.setAuthError(msg)
                                         }
                                     }
                                 },
